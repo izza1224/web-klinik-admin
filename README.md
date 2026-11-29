@@ -1,4 +1,4 @@
-# 🏥 Homecareku - Admin Panel & Content Management System (CMS)
+# 🏥 Web klinik Homecareku - Admin Panel & Content Management System (CMS)
 
 Dashboard administratif berbasis web untuk mengelola seluruh konten, layanan medis, profil tenaga medis, sertifikasi legalitas, testimoni pasien, serta pengaturan operasional website **Homecareku** secara dinamis menggunakan **Firebase Cloud Firestore**.
 
