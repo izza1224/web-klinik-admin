@@ -267,9 +267,55 @@ export const defaultTestimonials: TestimonialItem[] = [
   },
 ];
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 /**
- * Menghasilkan URL Google Maps Embed yang valid & dinamis dari berbagai input:
- * - Kode <iframe> Google Maps (otomatis ekstrak src)
+ * Validasi ketat agar URL Iframe hanya mengizinkan domain resmi Google Maps dengan HTTPS
+ */
+function isValidGoogleMapsEmbedUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const isGoogleHost = /^(www\.|maps\.)?google\.(com|co\.id)$/.test(host);
+    if (!isGoogleHost) return null;
+    if (!parsed.pathname.startsWith("/maps") && !host.startsWith("maps.google.")) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validasi ketat link tujuan Google Maps (mengizinkan domain google.com/maps, maps.google.com, dan shortlink maps.app.goo.gl)
+ */
+function isValidGoogleMapsDirectUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const isGoogleMapsHost =
+      /^(www\.|maps\.)?google\.(com|co\.id)$/.test(host) ||
+      host === "maps.app.goo.gl" ||
+      (host === "goo.gl" && parsed.pathname.startsWith("/maps"));
+    if (!isGoogleMapsHost) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Menghasilkan URL Google Maps Embed yang valid, aman, & dinamis dari berbagai input:
+ * - Kode <iframe> Google Maps (otomatis ekstrak src & validasi domain Google Maps)
  * - Link embed google maps
  * - URL dengan koordinat @lat,lng atau ?q=
  * - Koordinat latitude, longitude langsung (contoh: "-6.8041, 110.8405")
@@ -279,13 +325,15 @@ export function getMapEmbedUrl(mapsUrl?: string, mapsEmbed?: string, address?: s
   // 1. Periksa field mapsEmbed jika diisi
   if (mapsEmbed && mapsEmbed.trim()) {
     const raw = mapsEmbed.trim();
-    // Jika user paste tag <iframe>, ekstrak src
+    // Jika user paste tag <iframe>, ekstrak src dan validasi domainnya
     const srcMatch = raw.match(/src=["']([^"']+)["']/i);
     if (srcMatch && srcMatch[1]) {
-      return srcMatch[1];
+      const safeSrc = isValidGoogleMapsEmbedUrl(srcMatch[1]);
+      if (safeSrc) return safeSrc;
     }
-    if (raw.startsWith("http://") || raw.startsWith("https://")) {
-      return raw;
+    const safeUrl = isValidGoogleMapsEmbedUrl(raw);
+    if (safeUrl) {
+      return safeUrl;
     }
     // Jika berupa koordinat langsung: "lat,lng" (contoh: -6.8041, 110.8405)
     if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(raw)) {
@@ -296,15 +344,17 @@ export function getMapEmbedUrl(mapsUrl?: string, mapsEmbed?: string, address?: s
   // 2. Periksa field mapsUrl jika diisi
   if (mapsUrl && mapsUrl.trim()) {
     const raw = mapsUrl.trim();
-    // Jika user paste tag <iframe> ke field mapsUrl
+    // Jika user paste tag <iframe> ke field mapsUrl, ekstrak src dan validasi domainnya
     const srcMatch = raw.match(/src=["']([^"']+)["']/i);
     if (srcMatch && srcMatch[1]) {
-      return srcMatch[1];
+      const safeSrc = isValidGoogleMapsEmbedUrl(srcMatch[1]);
+      if (safeSrc) return safeSrc;
     }
 
-    // Jika sudah berupa URL embed google maps
+    // Jika sudah berupa URL embed google maps yang sah
     if (raw.includes("google.com/maps/embed")) {
-      return raw;
+      const safeEmbed = isValidGoogleMapsEmbedUrl(raw);
+      if (safeEmbed) return safeEmbed;
     }
 
     // Jika URL Google Maps berisi koordinat @lat,lng (contoh: /@-6.804123,110.840567,17z)
@@ -318,7 +368,7 @@ export function getMapEmbedUrl(mapsUrl?: string, mapsEmbed?: string, address?: s
     // Jika URL memiliki parameter ?q= atau ?query=
     const qMatch = raw.match(/[?&](?:q|query)=([^&]+)/);
     if (qMatch && qMatch[1]) {
-      return `https://maps.google.com/maps?q=${qMatch[1]}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+      return `https://maps.google.com/maps?q=${encodeURIComponent(safeDecode(qMatch[1]))}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
     }
 
     // Jika mapsUrl adalah koordinat langsung: "lat,lng"
@@ -329,7 +379,7 @@ export function getMapEmbedUrl(mapsUrl?: string, mapsEmbed?: string, address?: s
     // Jika place URL: /maps/place/Nama+Tempat/
     const placeMatch = raw.match(/\/maps\/place\/([^/@]+)/);
     if (placeMatch && placeMatch[1]) {
-      return `https://maps.google.com/maps?q=${placeMatch[1]}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+      return `https://maps.google.com/maps?q=${encodeURIComponent(safeDecode(placeMatch[1]))}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
     }
   }
 
@@ -343,17 +393,19 @@ export function getMapEmbedUrl(mapsUrl?: string, mapsEmbed?: string, address?: s
 }
 
 /**
- * Menghasilkan link langsung untuk tombol "Buka Petunjuk Arah"
+ * Menghasilkan link langsung yang aman untuk tombol "Buka Petunjuk Arah"
  */
 export function getMapDirectLink(mapsUrl?: string, address?: string): string {
   if (mapsUrl && mapsUrl.trim()) {
     const raw = mapsUrl.trim();
     const srcMatch = raw.match(/src=["']([^"']+)["']/i);
     if (srcMatch && srcMatch[1]) {
-      return srcMatch[1];
+      const safeSrc = isValidGoogleMapsDirectUrl(srcMatch[1]);
+      if (safeSrc) return safeSrc;
     }
-    if (raw.startsWith("http://") || raw.startsWith("https://")) {
-      return raw;
+    const safeDirect = isValidGoogleMapsDirectUrl(raw);
+    if (safeDirect) {
+      return safeDirect;
     }
     if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(raw)) {
       return `https://maps.google.com/?q=${encodeURIComponent(raw.replace(/\s+/g, ""))}`;

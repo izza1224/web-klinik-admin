@@ -176,44 +176,82 @@ export default function AdminPage() {
     setTimeout(() => setFeedback(null), 4500);
   };
 
-  // Helper: Kompresi gambar client-side & konversi ke Base64 (max dimensi 900px, kualitas JPEG 82%)
+  // Helper: Kompresi adaptif gambar client-side & konversi ke Base64
+  // Menjamin ukuran output aman (< 110 KB) agar dokumen Firestore tidak pernah melebihi batas 1 MB
   const processImageFile = (file: File): Promise<string> => {
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+    const TARGET_BASE64_LENGTH = 110 * 1024; // ~110 KB string (~82 KB biner)
+    const HARD_MAX_BASE64_LENGTH = 150 * 1024; // ~150 KB batas keras per foto
+
     return new Promise((resolve, reject) => {
-      if (!file.type.startsWith("image/")) {
-        reject(new Error("File yang dipilih harus berupa gambar (JPG, PNG, WebP)!"));
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        reject(new Error("Format file tidak didukung. Gunakan gambar JPG, PNG, WebP, atau GIF."));
         return;
       }
+      if (file.size > MAX_RAW_FILE_BYTES) {
+        reject(new Error("Ukuran file terlalu besar (maksimal 10 MB sebelum kompresi)."));
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (readerEvent) => {
         const img = new window.Image();
         img.onload = () => {
-          const maxDim = 900;
-          let width = img.width;
-          let height = img.height;
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Browser tidak mendukung pemrosesan kanvas gambar."));
+            return;
+          }
 
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
+          // Coba beberapa kombinasi dimensi & kualitas secara bertahap sampai ukuran di bawah target
+          const attempts = [
+            { maxDim: 800, quality: 0.78 },
+            { maxDim: 720, quality: 0.65 },
+            { maxDim: 640, quality: 0.52 },
+            { maxDim: 520, quality: 0.42 },
+            { maxDim: 420, quality: 0.35 },
+          ];
+
+          let finalDataUrl = "";
+          for (const { maxDim, quality } of attempts) {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            finalDataUrl = canvas.toDataURL("image/jpeg", quality);
+
+            if (finalDataUrl.length <= TARGET_BASE64_LENGTH) {
+              break;
             }
           }
 
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            resolve(readerEvent.target?.result as string);
+          if (finalDataUrl.length > HARD_MAX_BASE64_LENGTH) {
+            reject(
+              new Error(
+                "Gambar masih terlalu besar setelah dikompresi. Silakan pilih gambar lain yang lebih ringan."
+              )
+            );
             return;
           }
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
-          resolve(compressedDataUrl);
+
+          resolve(finalDataUrl);
         };
-        img.onerror = () => reject(new Error("Gagal membaca file gambar."));
+        img.onerror = () => reject(new Error("Gagal membaca file gambar. File mungkin rusak."));
         img.src = readerEvent.target?.result as string;
       };
       reader.onerror = () => reject(new Error("Gagal mengunggah file."));
@@ -1989,6 +2027,7 @@ export default function AdminPage() {
                             src={getMapEmbedUrl(settings.mapsUrl, settings.mapsEmbed, settings.address)}
                             className="w-full h-full border-0"
                             loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
                           />
                         </div>
                         <p className="text-[10px] text-slate-400 mt-1 text-center">

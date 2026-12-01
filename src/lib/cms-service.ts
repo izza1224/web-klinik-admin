@@ -20,6 +20,23 @@ const DOC_SERVICES = "content/services";
 const DOC_CERTIFICATES = "content/certificates";
 const DOC_TESTIMONIALS = "content/testimonials";
 
+// Batas aman dokumen Firestore (batas keras Firestore adalah 1 MiB / 1.048.576 bytes)
+const SAFE_FIRESTORE_DOC_BYTES = 900 * 1024; // 900 KB
+
+/**
+ * Validasi ukuran payload sebelum dikirim ke Firestore agar tidak mengalami error Resource Exhausted
+ */
+function assertFirestoreDocSize(payload: unknown, label: string) {
+  const json = JSON.stringify(payload);
+  const byteSize = new TextEncoder().encode(json).length;
+  if (byteSize > SAFE_FIRESTORE_DOC_BYTES) {
+    const sizeKb = Math.round(byteSize / 1024);
+    throw new Error(
+      `Ukuran data ${label} (${sizeKb} KB) melebihi batas aman database (900 KB). Kurangi jumlah foto atau unggah ulang gambar dengan ukuran lebih kecil.`
+    );
+  }
+}
+
 // Safe fetchers with automatic default fallback
 export async function fetchSiteSettings(): Promise<SiteSettings> {
   if (!db) return defaultSettings;
@@ -36,6 +53,7 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<boolean> {
   if (!db) throw new Error("Firebase belum terhubung. Periksa konfigurasi Firebase Anda.");
+  assertFirestoreDocSize(settings, "Pengaturan");
   await setDoc(doc(db, DOC_SETTINGS), settings, { merge: true });
   return true;
 }
@@ -55,6 +73,7 @@ export async function fetchAboutData(): Promise<AboutData> {
 
 export async function saveAboutData(about: AboutData): Promise<boolean> {
   if (!db) throw new Error("Firebase belum terhubung. Periksa konfigurasi Firebase Anda.");
+  assertFirestoreDocSize(about, "Tentang Kami");
   await setDoc(doc(db, DOC_ABOUT), about, { merge: true });
   return true;
 }
@@ -77,6 +96,7 @@ export async function fetchServices(): Promise<ServiceItem[]> {
 
 export async function saveServices(services: ServiceItem[]): Promise<boolean> {
   if (!db) throw new Error("Firebase belum terhubung. Periksa konfigurasi Firebase Anda.");
+  assertFirestoreDocSize({ items: services }, "Layanan");
   await setDoc(doc(db, DOC_SERVICES), { items: services }, { merge: true });
   return true;
 }
@@ -99,6 +119,7 @@ export async function fetchCertificates(): Promise<CertificateItem[]> {
 
 export async function saveCertificates(certs: CertificateItem[]): Promise<boolean> {
   if (!db) throw new Error("Firebase belum terhubung. Periksa konfigurasi Firebase Anda.");
+  assertFirestoreDocSize({ items: certs }, "Sertifikasi & Legalitas");
   await setDoc(doc(db, DOC_CERTIFICATES), { items: certs }, { merge: true });
   return true;
 }
@@ -121,6 +142,7 @@ export async function fetchTestimonials(): Promise<TestimonialItem[]> {
 
 export async function saveTestimonials(items: TestimonialItem[]): Promise<boolean> {
   if (!db) throw new Error("Firebase belum terhubung. Periksa konfigurasi Firebase Anda.");
+  assertFirestoreDocSize({ items }, "Testimoni");
   await setDoc(doc(db, DOC_TESTIMONIALS), { items }, { merge: true });
   return true;
 }
