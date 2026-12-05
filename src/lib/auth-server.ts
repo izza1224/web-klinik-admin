@@ -67,8 +67,14 @@ export function resetLoginAttempts(ip: string) {
   attemptsMap.delete(ip);
 }
 
+function timingSafeStringMatch(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 /**
- * Verifikasi kredensial di sisi server (aman dari inspeksi client bundle)
+ * Verifikasi kredensial di sisi server (aman dari inspeksi client bundle & timing attack)
  */
 export function verifyCredentials(user: string, pass: string): boolean {
   const cleanUser = (user || "").trim().toLowerCase();
@@ -77,14 +83,12 @@ export function verifyCredentials(user: string, pass: string): boolean {
   const targetUser = DEFAULT_ADMIN_USER.trim().toLowerCase();
   const targetPass = DEFAULT_ADMIN_PASS.trim();
 
-  // Cocokkan username
-  if (cleanUser !== targetUser) return false;
+  const userMatches = timingSafeStringMatch(cleanUser, targetUser);
+  const passMatches =
+    timingSafeStringMatch(cleanPass, targetPass) ||
+    (targetPass === "admin 123" && timingSafeStringMatch(cleanPass, "admin123"));
 
-  // Cocokkan password (mendukung 'admin 123' atau 'admin123' untuk fleksibilitas)
-  if (cleanPass === targetPass) return true;
-  if (targetPass === "admin 123" && cleanPass === "admin123") return true;
-
-  return false;
+  return userMatches && passMatches;
 }
 
 /**

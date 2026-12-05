@@ -30,9 +30,21 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { username, password } = body || {};
 
-    if (!username || !password) {
+    if (
+      typeof username !== "string" ||
+      typeof password !== "string" ||
+      !username.trim() ||
+      !password.trim()
+    ) {
       return NextResponse.json(
-        { success: false, error: "Username dan password wajib diisi." },
+        { success: false, error: "Username dan password wajib berupa teks dan tidak boleh kosong." },
+        { status: 400 }
+      );
+    }
+
+    if (username.length > 100 || password.length > 200) {
+      return NextResponse.json(
+        { success: false, error: "Panjang input melebihi batas yang diizinkan." },
         { status: 400 }
       );
     }

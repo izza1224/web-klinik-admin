@@ -650,12 +650,12 @@ export default function AdminPage() {
           {/* Back to Visitor Site */}
           <div className="text-center mt-6">
             <a
-              href="http://localhost:3000"
+              href={process.env.NEXT_PUBLIC_VISITOR_URL || "http://localhost:3000"}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-slate-400 hover:text-teal-300 transition-colors inline-flex items-center gap-1.5"
             >
-              <span>← Kembali ke Web Pengunjung (Port 3000)</span>
+              <span>← Kembali ke Web Pengunjung</span>
             </a>
           </div>
         </div>
@@ -713,12 +713,12 @@ export default function AdminPage() {
 
             {/* Back to Website */}
             <a
-              href="http://localhost:3000"
+              href={process.env.NEXT_PUBLIC_VISITOR_URL || "http://localhost:3000"}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-all shadow-md shadow-teal-700/30"
             >
-              <span>Lihat Website (Port 3000)</span>
+              <span>Lihat Website Pengunjung</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
 
