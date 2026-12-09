@@ -147,6 +147,73 @@ export async function saveTestimonials(items: TestimonialItem[]): Promise<boolea
   return true;
 }
 
+// ============================================================================
+// 📊 ANALYTICS READER (DASHBOARD ADMIN)
+// ============================================================================
+const DOC_ANALYTICS = "analytics/summary";
+
+export interface AnalyticsSummary {
+  totalVisits: number;
+  waClicks: number;
+  mapClicks: number;
+  mobileVisits: number;
+  desktopVisits: number;
+  dailyVisits: Record<string, number>;
+  serviceClicks: Record<string, number>;
+  lastUpdatedAt?: string;
+  permissionDenied?: boolean;
+}
+
+export const defaultAnalytics: AnalyticsSummary = {
+  totalVisits: 0,
+  waClicks: 0,
+  mapClicks: 0,
+  mobileVisits: 0,
+  desktopVisits: 0,
+  dailyVisits: {},
+  serviceClicks: {},
+  permissionDenied: false,
+};
+
+export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
+  if (!db) return defaultAnalytics;
+  try {
+    const snap = await getDoc(doc(db, DOC_ANALYTICS));
+    if (snap.exists()) {
+      const data = snap.data();
+      return {
+        totalVisits: Number(data.totalVisits) || 0,
+        waClicks: Number(data.waClicks) || 0,
+        mapClicks: Number(data.mapClicks) || 0,
+        mobileVisits: Number(data.mobileVisits) || 0,
+        desktopVisits: Number(data.desktopVisits) || 0,
+        dailyVisits: (data.dailyVisits as Record<string, number>) || {},
+        serviceClicks: (data.serviceClicks as Record<string, number>) || {},
+        lastUpdatedAt: data.lastUpdatedAt as string | undefined,
+        permissionDenied: false,
+      };
+    }
+  } catch (err: any) {
+    const isPermError =
+      err?.code === "permission-denied" ||
+      String(err?.message || "").toLowerCase().includes("insufficient permissions");
+    console.warn("Gagal memuat analitik dari Firestore:", err);
+    if (isPermError) {
+      return { ...defaultAnalytics, permissionDenied: true };
+    }
+  }
+  return defaultAnalytics;
+}
+
+export async function resetAnalyticsSummary(): Promise<boolean> {
+  if (!db) throw new Error("Firebase belum terhubung.");
+  await setDoc(doc(db, DOC_ANALYTICS), {
+    ...defaultAnalytics,
+    lastUpdatedAt: new Date().toISOString(),
+  });
+  return true;
+}
+
 // Inisialisasi / Seed semua data default ke Firestore
 export async function seedAllDefaultData(): Promise<{ success: boolean; message: string }> {
   if (!db) {

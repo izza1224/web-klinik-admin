@@ -33,6 +33,13 @@ import {
   EyeOff,
   ArrowRight,
   LogOut,
+  BarChart3,
+  Users,
+  TrendingUp,
+  Smartphone,
+  Monitor,
+  MousePointerClick,
+  RotateCcw,
 } from "lucide-react";
 import {
   defaultSettings,
@@ -60,14 +67,18 @@ import {
   fetchTestimonials,
   saveTestimonials,
   seedAllDefaultData,
+  fetchAnalyticsSummary,
+  resetAnalyticsSummary,
+  AnalyticsSummary,
+  defaultAnalytics,
 } from "@/lib/cms-service";
 import { isFirebaseReady, auth } from "@/lib/firebase";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<
-    "services" | "about" | "certificates" | "testimonials" | "settings"
-  >("services");
+    "analytics" | "services" | "about" | "certificates" | "testimonials" | "settings"
+  >("analytics");
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -96,6 +107,9 @@ export default function AdminPage() {
   const [services, setServices] = useState<ServiceItem[]>(defaultServices);
   const [certs, setCerts] = useState<CertificateItem[]>(defaultCertificates);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(defaultTestimonials);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary>(defaultAnalytics);
+  const [isRefreshingAnalytics, setIsRefreshingAnalytics] = useState(false);
+  const [showDeleteAnalyticsModal, setShowDeleteAnalyticsModal] = useState(false);
 
   // Status & feedback
   const [isLoading, setIsLoading] = useState(true);
@@ -152,12 +166,14 @@ export default function AdminPage() {
       fetchServices(),
       fetchCertificates(),
       fetchTestimonials(),
+      fetchAnalyticsSummary(),
     ])
-      .then(([s, a, serv, c, t]) => {
+      .then(([s, a, serv, c, t, an]) => {
         setSettings(s);
         setAbout(a);
         setServices(serv);
         setCerts(c);
+        if (an) setAnalytics(an);
         if (t && t.length < defaultTestimonials.length) {
           const existingNames = new Set(t.map((item) => item.name.toLowerCase()));
           const additions = defaultTestimonials.filter(
@@ -497,6 +513,33 @@ export default function AdminPage() {
     }
   };
 
+  const handleRefreshAnalytics = async () => {
+    setIsRefreshingAnalytics(true);
+    try {
+      const fresh = await fetchAnalyticsSummary();
+      setAnalytics(fresh);
+      showToast("success", "Data statistik pengunjung berhasil diperbarui!");
+    } catch {
+      showToast("error", "Gagal memuat ulang data analitik.");
+    } finally {
+      setIsRefreshingAnalytics(false);
+    }
+  };
+
+  const confirmDeleteAnalytics = async () => {
+    setIsRefreshingAnalytics(true);
+    try {
+      await resetAnalyticsSummary();
+      setAnalytics(defaultAnalytics);
+      setShowDeleteAnalyticsModal(false);
+      showToast("success", "Seluruh data analitik pengunjung berhasil dihapus dan diulang dari 0.");
+    } catch (err: any) {
+      showToast("error", err?.message || "Gagal menghapus data analitik. Pastikan Firestore Rules sudah di-Publish.");
+    } finally {
+      setIsRefreshingAnalytics(false);
+    }
+  };
+
   const handleSeedData = async () => {
     if (
       confirm(
@@ -768,6 +811,7 @@ export default function AdminPage() {
               Menu Pengaturan
             </p>
             {[
+              { id: "analytics", label: "Analitik Pengunjung", icon: <BarChart3 className="w-4 h-4" />, count: analytics.totalVisits },
               { id: "services", label: "Layanan Medis", icon: <Layers className="w-4 h-4" />, count: services.length },
               { id: "about", label: "Profil & Tentang Kami", icon: <User className="w-4 h-4" /> },
               { id: "certificates", label: "Sertifikasi & Legalitas", icon: <Award className="w-4 h-4" />, count: certs.length },
@@ -816,6 +860,364 @@ export default function AdminPage() {
 
         {/* Content Area */}
         <main className="flex-1 min-w-0">
+          {/* ============================================================== */}
+          {/* TAB 0: DASHBOARD ANALITIK & STATISTIK PENGUNJUNG */}
+          {/* ============================================================== */}
+          {activeTab === "analytics" && (() => {
+            const now = new Date();
+            const getDateKey = (d: Date) =>
+              `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+                d.getDate()
+              ).padStart(2, "0")}`;
+            const todayKey = getDateKey(now);
+            const todayVisits = analytics.dailyVisits?.[todayKey] || 0;
+
+            const conversionRate =
+              analytics.totalVisits > 0
+                ? ((analytics.waClicks / analytics.totalVisits) * 100).toFixed(1)
+                : "0.0";
+
+            const last7Days = Array.from({ length: 7 }, (_, i) => {
+              const d = new Date(now);
+              d.setDate(now.getDate() - (6 - i));
+              const key = getDateKey(d);
+              const label =
+                i === 6
+                  ? "Hari Ini"
+                  : d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+              return { key, label, count: analytics.dailyVisits?.[key] || 0 };
+            });
+            const maxDayCount = Math.max(1, ...last7Days.map((x) => x.count));
+
+            const topServices = Object.entries(analytics.serviceClicks || {})
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 6);
+            const totalServiceClicks = topServices.reduce((acc, [, v]) => acc + v, 0);
+
+            const totalDevice = analytics.mobileVisits + analytics.desktopVisits;
+            const mobilePct =
+              totalDevice > 0 ? Math.round((analytics.mobileVisits / totalDevice) * 100) : 0;
+            const desktopPct = totalDevice > 0 ? 100 - mobilePct : 0;
+
+            return (
+              <div className="space-y-6">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-950 p-6 rounded-3xl border border-slate-800">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
+                      <BarChart3 className="w-5 h-5 text-teal-400" />
+                      Dashboard Analitik &amp; Statistik Pengunjung
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Pantau jumlah kunjungan website pengunjung, minat layanan, dan klik konsultasi WhatsApp secara otomatis.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={handleRefreshAnalytics}
+                      disabled={isRefreshingAnalytics}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-md shadow-teal-700/30 transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingAnalytics ? "animate-spin" : ""}`} />
+                      <span>{isRefreshingAnalytics ? "Memuat..." : "Refresh Data"}</span>
+                    </button>
+                    <button
+                      onClick={() => setShowDeleteAnalyticsModal(true)}
+                      disabled={isRefreshingAnalytics}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                      title="Hapus seluruh data statistik analitik pengunjung"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus Analitik</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Peringatan jika Firestore Rules untuk analytics belum di-Publish */}
+                {analytics.permissionDenied && (
+                  <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold text-amber-300">
+                        Izin Database Analitik Belum Aktif di Firebase Console (Missing Permissions)
+                      </p>
+                      <p className="leading-relaxed text-amber-100/90">
+                        Data kunjungan masih tampil 0 karena aturan Firestore di Firebase Console belum diperbarui untuk koleksi <code className="bg-amber-900/60 px-1.5 py-0.5 rounded">analytics</code>.
+                        Salin isi file <code className="bg-amber-900/60 px-1.5 py-0.5 rounded">firestore.rules</code> terbaru ke menu <strong>Firestore Database → Rules</strong> di Firebase Console, lalu klik <strong>Publish</strong>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Modal Pop-up Konfirmasi Hapus Analitik */}
+                {showDeleteAnalyticsModal && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+                    <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-5">
+                      <div className="flex items-start gap-3.5">
+                        <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+                          <Trash2 className="w-5 h-5 text-rose-400" />
+                        </div>
+                        <div className="space-y-1">
+                          <h3 className="text-base font-extrabold text-white">
+                            Hapus Data Analitik Pengunjung?
+                          </h3>
+                          <p className="text-xs text-slate-300 leading-relaxed">
+                            Apakah Anda yakin ingin menghapus seluruh data analitik pengunjung? Seluruh riwayat kunjungan harian, jumlah klik WhatsApp, klik Google Maps, dan peringkat layanan terpopuler akan dihapus secara permanen dan dimulai kembali dari 0.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2.5 pt-2">
+                        <button
+                          onClick={() => setShowDeleteAnalyticsModal(false)}
+                          disabled={isRefreshingAnalytics}
+                          className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          onClick={confirmDeleteAnalytics}
+                          disabled={isRefreshingAnalytics}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-700/30 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{isRefreshingAnalytics ? "Menghapus..." : "Ya, Hapus Data Analitik"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 4 Kartu KPI Utama */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-400">Total Kunjungan Website</span>
+                      <div className="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center">
+                        <Users className="w-4 h-4 text-teal-400" />
+                      </div>
+                    </div>
+                    <div className="text-3xl font-black text-white tracking-tight">
+                      {analytics.totalVisits.toLocaleString("id-ID")}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      <span>+{todayVisits} kunjungan hari ini</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-400">Klik Konsultasi WhatsApp</span>
+                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                        <MousePointerClick className="w-4 h-4 text-emerald-400" />
+                      </div>
+                    </div>
+                    <div className="text-3xl font-black text-white tracking-tight">
+                      {analytics.waClicks.toLocaleString("id-ID")}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Rasio Konversi: <strong className="text-emerald-300">{conversionRate}%</strong> dari pengunjung
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-400">Klik Petunjuk Arah Maps</span>
+                      <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center">
+                        <MapPin className="w-4 h-4 text-blue-400" />
+                      </div>
+                    </div>
+                    <div className="text-3xl font-black text-white tracking-tight">
+                      {analytics.mapClicks.toLocaleString("id-ID")}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Minat kunjungan langsung ke klinik
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-400">Kepuasan Pasien (Rating)</span>
+                      <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                        <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                      </div>
+                    </div>
+                    <div className="text-3xl font-black text-white tracking-tight">
+                      {adminFormattedRating} <span className="text-base font-bold text-slate-500">/ 5.0</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Akumulasi dari <strong className="text-amber-300">{adminTotalReviews}</strong> ulasan pasien
+                    </div>
+                  </div>
+                </div>
+
+                {/* Grafik Kunjungan 7 Hari Terakhir */}
+                <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">Tren Kunjungan 7 Hari Terakhir</h3>
+                      <p className="text-xs text-slate-400">
+                        Setiap hari kunjungan tercatat otomatis saat pasien membuka website pengunjung.
+                      </p>
+                    </div>
+                    {analytics.lastUpdatedAt && (
+                      <span className="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1 rounded-full">
+                        Update terakhir:{" "}
+                        {new Date(analytics.lastUpdatedAt).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-48 pt-6 pb-2 px-2 bg-slate-900/50 rounded-2xl border border-slate-800/80">
+                    {last7Days.map((day) => {
+                      const heightPct =
+                        day.count > 0 ? Math.max(12, Math.round((day.count / maxDayCount) * 100)) : 4;
+                      const isToday = day.key === todayKey;
+                      return (
+                        <div key={day.key} className="flex flex-col items-center justify-end h-full gap-2">
+                          <span className="text-[11px] font-bold text-slate-300">{day.count}</span>
+                          <div className="w-full max-w-[44px] flex-1 flex items-end justify-center">
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className={`w-full rounded-t-xl transition-all duration-500 ${
+                                isToday
+                                  ? "bg-gradient-to-t from-teal-600 to-emerald-400 shadow-lg shadow-emerald-500/20"
+                                  : day.count > 0
+                                  ? "bg-gradient-to-t from-slate-700 to-teal-500/80"
+                                  : "bg-slate-800/80"
+                              }`}
+                              title={`${day.label}: ${day.count} kunjungan`}
+                            />
+                          </div>
+                          <span
+                            className={`text-[10px] font-semibold text-center leading-tight ${
+                              isToday ? "text-teal-300" : "text-slate-400"
+                            }`}
+                          >
+                            {day.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Grid Bawah: Layanan Paling Diminati & Distribusi Perangkat */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Layanan Paling Diminati */}
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-teal-400" />
+                        Layanan Paling Banyak Diminati
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Dihitung dari berapa kali tombol &quot;Tanya via WA&quot; diklik pada masing-masing layanan.
+                      </p>
+                    </div>
+
+                    {topServices.length === 0 ? (
+                      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+                        Belum ada klik layanan yang tercatat. Data akan muncul otomatis saat pengunjung mengklik tombol &quot;Tanya via WA&quot; di daftar layanan.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {topServices.map(([name, clicks], idx) => {
+                          const pct =
+                            totalServiceClicks > 0 ? Math.round((clicks / totalServiceClicks) * 100) : 0;
+                          return (
+                            <div key={name} className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-slate-200 truncate pr-2">
+                                  {idx + 1}. {name}
+                                </span>
+                                <span className="font-mono text-teal-300 shrink-0">
+                                  {clicks} klik ({pct}%)
+                                </span>
+                              </div>
+                              <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                <div
+                                  style={{ width: `${pct}%` }}
+                                  className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-500"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Distribusi Perangkat Pengunjung */}
+                  <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 space-y-5">
+                    <div>
+                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Smartphone className="w-4 h-4 text-teal-400" />
+                        Perangkat Pengunjung Website
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Perbandingan pasien yang membuka web lewat HP (Mobile) vs Komputer/Laptop (Desktop).
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-2 font-semibold text-slate-200">
+                            <Smartphone className="w-4 h-4 text-emerald-400" />
+                            HP / Smartphone (Mobile)
+                          </span>
+                          <span className="font-mono font-bold text-emerald-300">
+                            {analytics.mobileVisits} ({mobilePct}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                          <div
+                            style={{ width: `${mobilePct}%` }}
+                            className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-2 font-semibold text-slate-200">
+                            <Monitor className="w-4 h-4 text-blue-400" />
+                            Laptop / Komputer (Desktop)
+                          </span>
+                          <span className="font-mono font-bold text-blue-300">
+                            {analytics.desktopVisits} ({desktopPct}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+                          <div
+                            style={{ width: `${desktopPct}%` }}
+                            className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-2xl bg-teal-950/40 border border-teal-800/40 text-xs text-teal-200 leading-relaxed">
+                      <strong>💡 Insight Klinik:</strong>{" "}
+                      {totalDevice === 0
+                        ? "Data perangkat akan muncul otomatis setelah ada pengunjung yang membuka web."
+                        : mobilePct >= desktopPct
+                        ? "Mayoritas pengunjung mengakses via HP. Pastikan nomor WhatsApp dan foto layanan selalu ringkas dan jelas."
+                        : "Mayoritas pengunjung mengakses via Laptop/PC. Tampilan detail layanan & peta lokasi sangat membantu."}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ============================================================== */}
           {/* TAB 1: LAYANAN MEDIS */}
           {/* ============================================================== */}
