@@ -714,9 +714,9 @@ export default function AdminPage() {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img src="/logo.png" alt="Homecareku" width={36} height={36} className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <span className="font-black text-base sm:text-lg text-white tracking-tight whitespace-nowrap truncate">Homecareku</span>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-400 font-bold text-[10px] tracking-wider uppercase border border-teal-500/30 whitespace-nowrap">
+                <span className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 font-bold text-[9px] sm:text-[10px] tracking-wider uppercase border border-teal-500/30 whitespace-nowrap shrink-0">
                   Admin Panel
                 </span>
               </div>
@@ -765,17 +765,6 @@ export default function AdminPage() {
               <span className="hidden sm:inline">Lihat Website Pengunjung</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
-
-            {/* Logout Button */}
-            <button
-              onClick={handleLogout}
-              aria-label="Keluar dari akun admin"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
-              title="Keluar dari akun admin"
-            >
-              <LogOut className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
           </div>
         </div>
       </header>
