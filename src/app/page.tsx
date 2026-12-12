@@ -693,7 +693,7 @@ export default function AdminPage() {
           {/* Back to Visitor Site */}
           <div className="text-center mt-6">
             <a
-              href={process.env.NEXT_PUBLIC_VISITOR_URL || "http://localhost:3000"}
+              href={process.env.NEXT_PUBLIC_VISITOR_URL || "https://web-homecareku.vercel.app"}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-slate-400 hover:text-teal-300 transition-colors inline-flex items-center gap-1.5"
@@ -756,7 +756,7 @@ export default function AdminPage() {
 
             {/* Back to Website */}
             <a
-              href={process.env.NEXT_PUBLIC_VISITOR_URL || "http://localhost:3000"}
+              href={process.env.NEXT_PUBLIC_VISITOR_URL || "https://web-homecareku.vercel.app"}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-all shadow-md shadow-teal-700/30 whitespace-nowrap"
