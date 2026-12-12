@@ -806,10 +806,10 @@ export default function AdminPage() {
 
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 flex-1 w-full flex flex-col md:flex-row gap-4 md:gap-8">
-        {/* Sidebar Nav Tabs (Horizontal scroll di mobile, vertikal sticky di desktop) */}
+        {/* Sidebar Nav Tabs (Vertikal rapi di semua ukuran layar) */}
         <aside className="w-full md:w-64 flex-shrink-0">
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl md:rounded-3xl p-2 md:p-3 md:sticky md:top-24 flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-visible">
-            <p className="hidden md:block px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl md:rounded-3xl p-2.5 sm:p-3 md:sticky md:top-24 space-y-1">
+            <p className="px-3 py-1.5 sm:py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Menu Pengaturan
             </p>
             {[
@@ -823,19 +823,19 @@ export default function AdminPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`shrink-0 md:shrink md:w-full flex items-center justify-between gap-2 px-3 md:px-3.5 py-2 md:py-3 rounded-xl md:rounded-2xl text-xs font-bold transition-all text-left whitespace-nowrap cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs font-bold transition-all text-left cursor-pointer ${
                   activeTab === tab.id
                     ? "bg-teal-600 text-white shadow-lg shadow-teal-700/30"
                     : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <div className="flex items-center gap-2 md:gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   {tab.icon}
-                  <span>{tab.label}</span>
+                  <span className="truncate">{tab.label}</span>
                 </div>
                 {tab.count !== undefined && (
                   <span
-                    className={`px-1.5 md:px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono shrink-0 ${
                       activeTab === tab.id ? "bg-teal-800 text-white" : "bg-slate-800 text-slate-400"
                     }`}
                   >
@@ -845,7 +845,7 @@ export default function AdminPage() {
               </button>
             ))}
 
-            <div className="hidden md:block pt-4 mt-4 border-t border-slate-800/80 px-3">
+            <div className="pt-3 sm:pt-4 mt-3 sm:mt-4 border-t border-slate-800/80 px-2 sm:px-3">
               <p className="text-[11px] text-slate-500 leading-relaxed mb-3">
                 Semua perubahan akan langsung tampil di website utama saat disimpan.
               </p>
@@ -853,7 +853,7 @@ export default function AdminPage() {
                 onClick={handleLogout}
                 className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
                 <span>Keluar (Logout)</span>
               </button>
             </div>
