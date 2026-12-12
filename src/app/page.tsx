@@ -707,16 +707,16 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans overflow-x-hidden">
       {/* Top Header */}
       <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="Homecareku" width={36} height={36} className="w-9 h-9 object-contain shrink-0" />
-            <div>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <img src="/logo.png" alt="Homecareku" width={36} height={36} className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0" />
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-lg text-white tracking-tight">Homecareku</span>
-                <span className="px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-400 font-bold text-[10px] tracking-wider uppercase border border-teal-500/30">
+                <span className="font-black text-base sm:text-lg text-white tracking-tight whitespace-nowrap truncate">Homecareku</span>
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-400 font-bold text-[10px] tracking-wider uppercase border border-teal-500/30 whitespace-nowrap">
                   Admin Panel
                 </span>
               </div>
@@ -726,10 +726,10 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Firebase Status Pill */}
             <div
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${
                 isFirebaseReady
                   ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                   : "bg-amber-500/10 border-amber-500/30 text-amber-400"
@@ -747,7 +747,7 @@ export default function AdminPage() {
             <button
               onClick={handleSeedData}
               disabled={isSaving}
-              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors whitespace-nowrap"
               title="Upload semua data awal sekarang ke Firebase Firestore"
             >
               <Database className="w-3.5 h-3.5 text-teal-400" />
@@ -759,20 +759,22 @@ export default function AdminPage() {
               href={process.env.NEXT_PUBLIC_VISITOR_URL || "http://localhost:3000"}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-all shadow-md shadow-teal-700/30"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-all shadow-md shadow-teal-700/30 whitespace-nowrap"
             >
-              <span>Lihat Website Pengunjung</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="sm:hidden">Lihat Web</span>
+              <span className="hidden sm:inline">Lihat Website Pengunjung</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
 
             {/* Logout Button */}
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer"
+              aria-label="Keluar dari akun admin"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
               title="Keluar dari akun admin"
             >
-              <LogOut className="w-3.5 h-3.5 text-rose-400" />
-              <span>Keluar</span>
+              <LogOut className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         </div>
@@ -803,37 +805,37 @@ export default function AdminPage() {
       )}
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full flex flex-col md:flex-row gap-8">
-        {/* Sidebar Nav Tabs */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 flex-1 w-full flex flex-col md:flex-row gap-4 md:gap-8">
+        {/* Sidebar Nav Tabs (Horizontal scroll di mobile, vertikal sticky di desktop) */}
         <aside className="w-full md:w-64 flex-shrink-0">
-          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-3 sticky top-24 space-y-1">
-            <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl md:rounded-3xl p-2 md:p-3 md:sticky md:top-24 flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-visible">
+            <p className="hidden md:block px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Menu Pengaturan
             </p>
             {[
-              { id: "analytics", label: "Analitik Pengunjung", icon: <BarChart3 className="w-4 h-4" />, count: analytics.totalVisits },
-              { id: "services", label: "Layanan Medis", icon: <Layers className="w-4 h-4" />, count: services.length },
-              { id: "about", label: "Profil & Tentang Kami", icon: <User className="w-4 h-4" /> },
-              { id: "certificates", label: "Sertifikasi & Legalitas", icon: <Award className="w-4 h-4" />, count: certs.length },
-              { id: "testimonials", label: "Testimoni Pasien", icon: <MessageSquare className="w-4 h-4" />, count: testimonials.length },
-              { id: "settings", label: "Kontak & Jam Buka", icon: <Settings className="w-4 h-4" /> },
+              { id: "analytics", label: "Analitik Pengunjung", icon: <BarChart3 className="w-4 h-4 shrink-0" />, count: analytics.totalVisits },
+              { id: "services", label: "Layanan Medis", icon: <Layers className="w-4 h-4 shrink-0" />, count: services.length },
+              { id: "about", label: "Profil & Tentang Kami", icon: <User className="w-4 h-4 shrink-0" /> },
+              { id: "certificates", label: "Sertifikasi & Legalitas", icon: <Award className="w-4 h-4 shrink-0" />, count: certs.length },
+              { id: "testimonials", label: "Testimoni Pasien", icon: <MessageSquare className="w-4 h-4 shrink-0" />, count: testimonials.length },
+              { id: "settings", label: "Kontak & Jam Buka", icon: <Settings className="w-4 h-4 shrink-0" /> },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all text-left ${
+                className={`shrink-0 md:shrink md:w-full flex items-center justify-between gap-2 px-3 md:px-3.5 py-2 md:py-3 rounded-xl md:rounded-2xl text-xs font-bold transition-all text-left whitespace-nowrap cursor-pointer ${
                   activeTab === tab.id
                     ? "bg-teal-600 text-white shadow-lg shadow-teal-700/30"
                     : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2 md:gap-2.5">
                   {tab.icon}
                   <span>{tab.label}</span>
                 </div>
                 {tab.count !== undefined && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                    className={`px-1.5 md:px-2 py-0.5 rounded-full text-[10px] font-mono ${
                       activeTab === tab.id ? "bg-teal-800 text-white" : "bg-slate-800 text-slate-400"
                     }`}
                   >
@@ -843,7 +845,7 @@ export default function AdminPage() {
               </button>
             ))}
 
-            <div className="pt-4 mt-4 border-t border-slate-800/80 px-3">
+            <div className="hidden md:block pt-4 mt-4 border-t border-slate-800/80 px-3">
               <p className="text-[11px] text-slate-500 leading-relaxed mb-3">
                 Semua perubahan akan langsung tampil di website utama saat disimpan.
               </p>
@@ -902,32 +904,32 @@ export default function AdminPage() {
             return (
               <div className="space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-950 p-6 rounded-3xl border border-slate-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-950 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-800">
                   <div>
-                    <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
-                      <BarChart3 className="w-5 h-5 text-teal-400" />
-                      Dashboard Analitik &amp; Statistik Pengunjung
+                    <h2 className="text-base sm:text-lg font-extrabold text-white flex items-start sm:items-center gap-2">
+                      <BarChart3 className="w-5 h-5 text-teal-400 shrink-0 mt-0.5 sm:mt-0" />
+                      <span>Dashboard Analitik &amp; Statistik Pengunjung</span>
                     </h2>
                     <p className="text-xs text-slate-400 mt-1">
                       Pantau jumlah kunjungan website pengunjung, minat layanan, dan klik konsultasi WhatsApp secara otomatis.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
                     <button
                       onClick={handleRefreshAnalytics}
                       disabled={isRefreshingAnalytics}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-md shadow-teal-700/30 transition-all disabled:opacity-50 cursor-pointer"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-md shadow-teal-700/30 transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingAnalytics ? "animate-spin" : ""}`} />
+                      <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isRefreshingAnalytics ? "animate-spin" : ""}`} />
                       <span>{isRefreshingAnalytics ? "Memuat..." : "Refresh Data"}</span>
                     </button>
                     <button
                       onClick={() => setShowDeleteAnalyticsModal(true)}
                       disabled={isRefreshingAnalytics}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       title="Hapus seluruh data statistik analitik pengunjung"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
                       <span>Hapus Analitik</span>
                     </button>
                   </div>
